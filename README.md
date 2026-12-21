@@ -1,132 +1,175 @@
-# InstaControl — متحكم فيديوهات انستغرام
+<div align="center">
+  <img src="icons/icon128.png" alt="InstaControl icon" width="88" height="88" />
+  <h1>InstaControl</h1>
+  <p><strong>Full playback and seek controls for Instagram web videos across every major browser.</strong></p>
+  <p>Restore scrubbing, rewind/fast-forward, playback speed, volume persistence, Picture-in-Picture, fullscreen controls, and keyboard shortcuts on Feed, Reels, Stories, Explore, and DMs.</p>
 
-[![CI & Release](https://github.com/OTK-98/instacontrol/actions/workflows/ci.yml/badge.svg)](https://github.com/OTK-98/instacontrol/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-e1306c.svg)](LICENSE)
-[![Manifest V3](https://img.shields.io/badge/Manifest-V3-4f5bd5.svg)](manifest.json)
+  <p>
+    <a href="https://github.com/OTK-98/instacontrol/actions/workflows/ci.yml"><img src="https://github.com/OTK-98/instacontrol/actions/workflows/ci.yml/badge.svg" alt="CI & Release" /></a>
+    <a href="https://github.com/OTK-98/instacontrol/releases/latest"><img src="https://img.shields.io/github/v/release/OTK-98/instacontrol?color=dd2a7b" alt="Latest Release" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-4f5bd5.svg" alt="License: MIT" /></a>
+    <a href="manifest.json"><img src="https://img.shields.io/badge/Manifest-V3-f58529.svg" alt="Manifest V3" /></a>
+    <img src="https://img.shields.io/badge/Dependencies-Zero-2ea44f.svg" alt="Zero Dependencies" />
+  </p>
 
-إضافة متصفح مفتوحة المصدر (وملف Userscript) تحل مشكلة عدم القدرة على تقديم أو ترجيع والتحكم في فيديوهات **انستغرام** (المنشورات، الريلز، القصص، والرسائل) على **جميع المتصفحات**.
-
-[English Guide](#english-guide) · [أحدث الإصدارات (Releases)](https://github.com/OTK-98/instacontrol/releases/latest) · [الإبلاغ عن مشكلة](https://github.com/OTK-98/instacontrol/issues)
+  <p>
+    <a href="#features">Features</a> ·
+    <a href="#browser-support">Browser Support</a> ·
+    <a href="#installation">Installation</a> ·
+    <a href="#keyboard-shortcuts">Keyboard Shortcuts</a> ·
+    <a href="#architecture--privacy">Architecture &amp; Privacy</a> ·
+    <a href="#development">Development</a> ·
+    <a href="#license">License</a>
+  </p>
+</div>
 
 ---
 
-## المميزات
+## Overview
 
-- **شريط تقدم (Seek Bar) تفاعلي** مع معاينة الوقت عند تمرير المؤشر وسحب سلس دون تقطع الصوت.
-- **أزرار تقديم وترجيع سريعة** (`-5ث` / `+5ث` افتراضياً، وقابلة للتعديل إلى `3` أو `5` أو `10` أو `15` ثانية).
-- **التحكم في سرعة التشغيل** (`0.25x` حتى `2x`).
-- **التحكم في الصوت** مع زر كتم وشريط تمرير وتذكّر مستوى الصوت المفضّل.
-- **صورة داخل صورة (PiP)** و**ملء الشاشة (Fullscreen)** مع إخفاء الشريط المخصص وإظهار عناصر التحكم الأصلية تلقائياً أثناء ملء الشاشة.
-- **دعم ذكي للقصص والنوافذ المنبثقة (Stories & Modals)**:
-  - يرفع الشريط تلقائياً في القصص حتى لا يغطي مربع الرد.
-  - يخفي أشرطة الفيديوهات الخلفية تلقائياً عند فتح فيديو داخل نافذة منبثقة أو عند تحريك السلايدر (Carousel).
-- **عزل كامل باستخدام Shadow DOM** دون أي تعديل على عناصر انستغرام الداخلية، مما يمنع تكسّر الموقع أو فقدان التحكم عند التنقل.
-- **دعم كامل للعربية (RTL) والإنجليزية (LTR)** مع إمكانية التبديل السريع من نافذة الإعدادات.
-- **بدون أي تبعيات خارجية** وبصلاحية واحدة فقط (`storage`).
+Instagram's web player hides native video controls, making it impossible to scrub to a specific timestamp, jump backward or forward, adjust playback speed, or control volume smoothly. **InstaControl** adds a sleek, unobtrusive control bar above Instagram videos via an isolated Shadow DOM overlay—without modifying Instagram's internal React tree.
 
 ---
 
-## التثبيت على جميع المتصفحات
+## Features
 
-### 1. Google Chrome / Microsoft Edge / Brave / Opera / Vivaldi (المتصفحات المبنية على Chromium)
-يمكنك التثبيت فوراً **بدون الحاجة إلى Node.js** بإحدى الطريقتين:
-- تحميل `instacontrol-chromium.zip` من [صفحة الإصدارات (Releases)](https://github.com/OTK-98/instacontrol/releases/latest) وفك ضغطه، أو
-- تحميل/استنساخ المستودع واستخدام المجلد الرئيسي مباشرةً (`manifest.json` جاهز للاستخدام).
+- **Interactive Seek Bar** — Smooth pointer-drag scrubbing with hover time preview, buffered progress indicator, and temporary pause while dragging to prevent MSE audio stutter.
+- **Rewind & Fast-Forward** — One-click skip buttons with configurable intervals (`3s`, `5s`, `10s`, or `15s`). Forward seeks safely clamp just before the end (`duration - 0.1s`) so Reels and Stories do not accidentally auto-advance.
+- **Playback Speed Control** — Quick popover menu with presets from `0.25x` to `2x`, plus keyboard stepping.
+- **Volume Control & Persistence** — Mute toggle with hover-expanding volume slider and optional saved volume memory across videos and sessions.
+- **Picture-in-Picture & Fullscreen** — Native PiP toggle where supported, and fullscreen handoff that hides the custom bar and temporarily enables native browser controls until you exit fullscreen.
+- **Context-Aware Layout** —
+  - Automatically lifts the control bar on `/stories/*` routes to stay clear of the reply input.
+  - Detects and hides background bars when a modal dialog (`[role="dialog"]`) is open or when a video is clipped off-slide in a carousel.
+  - Responsive compact and mini layouts for narrow DM and Explore videos.
+- **Auto-Hide & On-Screen Indicators** — Smooth fade-out after inactivity while playing (optional always-on mode) and crisp centered feedback pills for seeks, speed changes, play/pause, and volume.
+- **Optional Auto-Loop Disable** — Stop videos from restarting automatically when they end.
+- **Bilingual Settings Popup** — Full **English (LTR)** and **Arabic (RTL)** interface with an instant language switcher, live sync across tabs, and one-click reset.
+- **Zero Dependencies** — Pure vanilla JavaScript, CSS, and HTML with zero runtime packages and a single `storage` permission.
 
-ثم اتبع الخطوات التالية:
-1. افتح صفحة الإضافات في متصفحك:
+---
+
+## Browser Support
+
+| Browser | Format | Installation Method |
+| --- | --- | --- |
+| **Chrome, Edge, Brave, Opera, Vivaldi** | Manifest V3 Extension (`instacontrol-chromium.zip`) | Load unpacked (no Node.js required) |
+| **Firefox (Desktop & Android)** | Manifest V3 Add-on (`instacontrol-firefox.xpi`) | Load temporary add-on (or signed install) |
+| **Safari (macOS & iOS), Orion & others** | Userscript (`instagram-video-controls.user.js`) | Install via Userscripts / Tampermonkey or convert with Xcode |
+
+---
+
+## Installation
+
+Pre-built packages for every browser are published on the [Releases page](https://github.com/OTK-98/instacontrol/releases/latest).
+
+### Chrome / Edge / Brave / Opera / Vivaldi
+
+You can install directly **without Node.js**:
+
+1. Download `instacontrol-chromium.zip` from the [latest release](https://github.com/OTK-98/instacontrol/releases/latest) and extract it (or clone/download this repository—the root `manifest.json` is ready to load).
+2. Open your browser's extensions page:
    - Chrome: `chrome://extensions`
    - Edge: `edge://extensions`
    - Brave: `brave://extensions`
    - Opera: `opera://extensions`
    - Vivaldi: `vivaldi://extensions`
-2. فعّل **وضع المطوّر (Developer Mode)**.
-3. اضغط **تحميل إضافة غير مضغوطة (Load unpacked)**.
-4. اختر مجلد الإضافة (أو `dist/chromium` إذا قمت بالبناء محلياً).
+3. Enable **Developer mode**.
+4. Click **Load unpacked** and select the extracted folder (or the repository root / `dist/chromium`).
 
-### 2. Mozilla Firefox (سطح المكتب و Android)
-- **للتثبيت المؤقت (فوري):**
-  1. افتح `about:debugging#/runtime/this-firefox`.
-  2. اضغط **Load Temporary Add-on...**.
-  3. اختر `dist/firefox/manifest.json` (بعد البناء) أو ملف `instacontrol-firefox.xpi` من [الإصدارات](https://github.com/OTK-98/instacontrol/releases/latest).
+### Mozilla Firefox
 
-### 3. Safari (macOS و iOS) وجميع المتصفحات الأخرى (عبر Userscript)
-1. ثبّت إضافة **Userscripts** أو **Tampermonkey** على Safari أو Orion أو غيرهما.
-2. حمّل `instagram-video-controls.user.js` من [صفحة الإصدارات](https://github.com/OTK-98/instacontrol/releases/latest) (أو `dist/userscript/instagram-video-controls.user.js` بعد البناء) وقم بتثبيته.
-3. يمكنك التحكم بالإعدادات (تفعيل/تعطيل، الإظهار الدائم، مقدار القفز، تبديل اللغة) من قائمة إضافة الـ Userscript.
-- *(اختياري على macOS مع Xcode)*: يمكنك تحويل مجلد `dist/chromium` إلى إضافة Safari أصلية باستخدام:
-  ```bash
-  xcrun safari-web-extension-converter dist/chromium
-  ```
+1. Download `instacontrol-firefox.xpi` from the [latest release](https://github.com/OTK-98/instacontrol/releases/latest) (or run `npm run build` locally to produce `dist/firefox/manifest.json`).
+2. Open `about:debugging#/runtime/this-firefox`.
+3. Click **Load Temporary Add-on…** and select `dist/firefox/manifest.json` (or the `.xpi` archive).
+
+> **Note:** Unsigned local `.xpi` packages are loaded as temporary add-ons in standard Firefox until signed via Mozilla Add-ons (AMO).
+
+### Safari (macOS & iOS) & Userscript Managers
+
+1. Install [Userscripts](https://apps.apple.com/app/userscripts/id1463298887) or **Tampermonkey** in Safari, Orion, or any compatible browser.
+2. Open and install `instagram-video-controls.user.js` from the [latest release](https://github.com/OTK-98/instacontrol/releases/latest).
+3. Toggle options (enable/disable, always-show bar, skip step, language) directly from the Userscript extension menu.
+
+*Optional (macOS with Xcode)* — Convert the Chromium build into a native Safari Web Extension:
+
+```bash
+xcrun safari-web-extension-converter dist/chromium
+```
 
 ---
 
-## اختصارات لوحة المفاتيح
+## Keyboard Shortcuts
 
-| الاختصار | الوظيفة |
+Shortcuts target the currently active video (hovered video, topmost modal video, or largest playing video near the viewport center).
+
+| Shortcut | Action |
 | --- | --- |
-| `←` / `→` | ترجيع / تقديم بمقدار القفز المحدد |
-| `J` / `L` | ترجيع / تقديم سريع (ضعف المقدار، بحد أدنى 10 ثوانٍ) |
-| `K` أو `Space` | تشغيل / إيقاف مؤقت |
-| `M` | كتم / تشغيل الصوت |
-| `F` | ملء الشاشة |
-| `<` / `>` (`Shift+,` / `Shift+.`) | تقليل / زيادة سرعة التشغيل |
-| `0` – `9` | الانتقال إلى 0%–90% من الفيديو |
+| `←` / `→` | Rewind / fast-forward by the configured skip interval |
+| `J` / `L` | Long rewind / fast-forward (`2×` skip interval, minimum `10s`) |
+| `K` or `Space` | Play / pause (`Space` only captures on hovered videos, Reels, Stories, or modals so normal feed scrolling keeps working) |
+| `M` | Mute / unmute |
+| `F` | Toggle fullscreen |
+| `<` / `>` (`Shift+,` / `Shift+.`) | Decrease / increase playback speed |
+| `0` – `9` | Jump to `0%` – `90%` of the video |
 
-*(تتوقف الاختصارات تلقائياً عند الكتابة داخل حقول البحث أو التعليقات أو الرسائل.)*
+> Keyboard shortcuts are automatically suppressed whenever focus is inside an `<input>`, `<textarea>`, `<select>`, `[contenteditable]`, or `role="textbox"` element (search, comments, and DMs).
 
 ---
 
-## بنية المشروع
+## Architecture & Privacy
+
+- **Shadow DOM Portal** — Control bars are mounted inside a single Shadow DOM host attached to `document.documentElement`, completely decoupled from Instagram's DOM so React re-renders never break controls or trigger hydration errors.
+- **Debounced Discovery & Throttled Layout** — Video discovery coalesces DOM mutations (`150ms` debounce) while ignoring our own Shadow DOM updates, and expensive occlusion checks are throttled (`120ms`).
+- **CSP-Safe & AMO-Clean** — Styles load via extension stylesheet URL (`overlay.css`) or `CSSStyleSheet.replaceSync()` in Userscript mode. Zero `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, or `eval` anywhere in `src/`.
+- **Private by Design** — Requests only the minimal `storage` permission to save your preferences locally. Zero analytics, zero tracking, zero external network requests.
+
+---
+
+## Project Structure
 
 ```text
-├── manifest.json            # بيان الإضافة (Manifest V3) جاهز للتحميل المباشر
-├── _locales/                # الترجمات (ar / en)
-├── icons/                   # أيقونات PNG (16 / 32 / 48 / 128)
+├── manifest.json            # Root Manifest V3 (ready for unpacked Chromium load)
+├── _locales/                # Extension localization (en / ar)
+├── icons/                   # Generated anti-aliased PNG icons (16 / 32 / 48 / 128)
 ├── src/
-│   ├── shared/config.js     # الإعدادات المشتركة والترجمة ومحوّل التخزين
-│   ├── content/content.js   # شريط التحكم المعزول داخل Shadow DOM والاختصارات
-│   ├── content/overlay.css  # تنسيقات شريط التحكم
-│   └── popup/               # واجهة الإعدادات (RTL/LTR)
+│   ├── shared/config.js     # Defaults, validation, bilingual strings & storage adapter
+│   ├── content/content.js   # Shadow DOM overlay, layout engine & keyboard controller
+│   ├── content/overlay.css  # Glassmorphic overlay styles (always LTR timelines)
+│   └── popup/               # Settings popup UI (supports LTR & RTL)
 ├── scripts/
-│   ├── crc32.mjs            # أداة CRC32 مشتركة لبناء PNG و ZIP
-│   ├── generate-icons.mjs   # توليد الأيقونات برمجياً بدون تبعيات
-│   └── build.mjs            # بناء حزم Chromium و Firefox و Userscript
-├── tests/verify.mjs         # فحوصات الصياغة والأمان والمحاكاة السلوكية
-└── .github/workflows/ci.yml # بناء واختبار وإصدار تلقائي على GitHub
+│   ├── crc32.mjs            # Shared IEEE 802.3 CRC32 helper
+│   ├── generate-icons.mjs   # Zero-dependency SDF PNG icon generator
+│   └── build.mjs            # Builds Chromium, Firefox, Userscript, ZIP & XPI
+├── tests/verify.mjs         # Syntax, manifest, security, archive & VM DOM test suite
+└── .github/workflows/ci.yml # Automated CI build, test & tag-based GitHub Releases
 ```
-
-## البناء والاختبار (للمطورين)
-
-يتطلب المشروع فقط Node.js (بدون `npm install`):
-
-```bash
-npm run all
-```
-
-أو بشكل منفصل:
-- `npm run generate-icons` — إنشاء أيقونات PNG (16/32/48/128)
-- `npm run build` — بناء `dist/chromium` و `dist/firefox` و Userscript وملفات `.zip` / `.xpi`
-- `npm test` — تشغيل جميع الفحوصات واختبارات المحاكاة السلوكية
 
 ---
 
-## English Guide
+## Development
 
-**InstaControl** is a zero-dependency, open-source, cross-browser extension (and Userscript) that adds a seek bar, rewind/fast-forward buttons, playback speed control, volume slider, Picture-in-Picture, fullscreen controls, and keyboard shortcuts to Instagram videos (Feed, Reels, Stories, and DMs).
-
-### Installation
-
-- **Chrome / Edge / Brave / Opera / Vivaldi**: Download `instacontrol-chromium.zip` from [Releases](https://github.com/OTK-98/instacontrol/releases/latest) (or clone/download the repo — no Node.js required), open `chrome://extensions` (or your browser's extensions page), enable **Developer Mode**, click **Load unpacked**, and select the extracted folder (or repo root).
-- **Firefox**: Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on...**, and choose `dist/firefox/manifest.json` or `instacontrol-firefox.xpi` from [Releases](https://github.com/OTK-98/instacontrol/releases/latest).
-- **Safari (macOS/iOS) & other browsers**: Install `instagram-video-controls.user.js` from [Releases](https://github.com/OTK-98/instacontrol/releases/latest) via **Userscripts** or **Tampermonkey**, or convert `dist/chromium` on macOS with `xcrun safari-web-extension-converter dist/chromium`.
-
-### Build & Verify
+Requires **Node.js 18+** (no `npm install` needed—zero external dependencies):
 
 ```bash
+# Generate icons, build all browser targets, and run the full test suite
 npm run all
 ```
 
-## الترخيص / License
+Individual commands:
 
-مرخّص بموجب رخصة [MIT](LICENSE) — يمكنك استخدامه وتعديله ومشاركته بحرية.
+| Command | Description |
+| --- | --- |
+| `npm run generate-icons` | Regenerate `icons/icon{16,32,48,128}.png` via 4× supersampled SDF rendering |
+| `npm run build` | Build `dist/chromium/`, `dist/firefox/`, `dist/userscript/`, `.zip`, and `.xpi` |
+| `npm test` | Run syntax, manifest, locale, PNG, security, archive, and simulated DOM tests |
+
+---
+
+## Contributing
+
+Issues and pull requests are welcome! Before opening a PR, please run `npm run all` and ensure all checks pass.
+
+## License
+
+Released under the [MIT License](LICENSE). Copyright © 2026 [OTK-98](https://github.com/OTK-98).
