@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InstaControl</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="logo-wrap">
+          <img src="../../icons/icon48.png" alt="InstaControl" class="logo" width="34" height="34">
+        </div>
+        <div class="brand-text">
+          <h1 id="appName">InstaControl</h1>
+          <p id="appSubtitle">متحكم فيديوهات انستغرام</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="statusPill" class="status-pill is-active">نشط</span>
+        <button id="langToggle" type="button" class="lang-btn">EN</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- Master toggle -->
+      <section class="card card-master">
+        <label class="toggle-row" for="opt-enabled">
+          <div class="row-text">
+            <span class="row-title" id="lbl-enabled">تفعيل الإضافة على انستغرام</span>
+            <span class="row-desc" id="desc-enabled">إظهار شريط التحكم فوق الفيديوهات والريلز والقصص</span>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="opt-enabled" checked>
+            <span class="slider"></span>
+          </span>
+        </label>
+      </section>
+
+      <!-- Skip interval -->
+      <section class="card">
+        <div class="field-label" id="lbl-skip">مقدار التقديم والترجيع</div>
+        <div class="segmented" id="skip-group" role="radiogroup" aria-labelledby="lbl-skip">
+          <button type="button" class="seg-btn" data-skip="3">3ث</button>
+          <button type="button" class="seg-btn is-selected" data-skip="5">5ث</button>
+          <button type="button" class="seg-btn" data-skip="10">10ث</button>
+          <button type="button" class="seg-btn" data-skip="15">15ث</button>
+        </div>
+      </section>
+
+      <!-- Bar position -->
+      <section class="card">
+        <div class="field-label" id="lbl-position">موضع شريط التحكم</div>
+        <div class="segmented" id="position-group" role="radiogroup" aria-labelledby="lbl-position">
+          <button type="button" class="seg-btn is-selected" data-pos="auto" id="pos-auto">تلقائي</button>
+          <button type="button" class="seg-btn" data-pos="bottom" id="pos-bottom">أسفل</button>
+          <button type="button" class="seg-btn" data-pos="top" id="pos-top">أعلى</button>
+        </div>
+      </section>
+
+      <!-- Toggles group -->
+      <section class="card card-list">
+        <label class="toggle-row" for="opt-alwaysShow">
+          <div class="row-text">
+            <span class="row-title" id="lbl-alwaysShow">إظهار الشريط دائماً</span>
+            <span class="row-desc" id="desc-alwaysShow">عدم إخفاء شريط التحكم تلقائياً أثناء التشغيل</span>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="opt-alwaysShow">
+            <span class="slider"></span>
+          </span>
+        </label>
+
+        <div class="divider"></div>
+
+        <label class="toggle-row" for="opt-rememberVolume">
+          <div class="row-text">
+            <span class="row-title" id="lbl-rememberVolume">تذكر مستوى الصوت</span>
+            <span class="row-desc" id="desc-rememberVolume">حفظ وتطبيق مستوى الصوت المفضل تلقائياً</span>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="opt-rememberVolume" checked>
+            <span class="slider"></span>
+          </span>
+        </label>
+
+        <div class="divider"></div>
+
+        <label class="toggle-row" for="opt-enableShortcuts">
+          <div class="row-text">
+            <span class="row-title" id="lbl-shortcuts">اختصارات لوحة المفاتيح</span>
+            <span class="row-desc" id="desc-shortcuts">الأسهم، J/L، K، المسافة، M، F، الأرقام 0-9</span>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="opt-enableShortcuts" checked>
+            <span class="slider"></span>
+          </span>
+        </label>
+
+        <div class="divider"></div>
+
+        <label class="toggle-row" for="opt-showOsd">
+          <div class="row-text">
+            <span class="row-title" id="lbl-osd">إشعارات وسط الفيديو</span>
+            <span class="row-desc" id="desc-osd">عرض مؤشر سريع عند التقديم أو تغيير السرعة</span>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="opt-showOsd" checked>
+            <span class="slider"></span>
+          </span>
+        </label>
+
+        <div class="divider"></div>
+
+        <label class="toggle-row" for="opt-disableLoop">
+          <div class="row-text">
+            <span class="row-title" id="lbl-disableLoop">إيقاف التكرار التلقائي</span>
+            <span class="row-desc" id="desc-disableLoop">منع إعادة تشغيل الفيديو تلقائياً بعد انتهائه</span>
+          </div>
+          <span class="switch">
+            <input type="checkbox" id="opt-disableLoop">
+            <span class="slider"></span>
+          </span>
+        </label>
+      </section>
+
+      <!-- Shortcuts cheat sheet -->
+      <section class="card card-shortcuts">
+        <div class="field-label" id="shortcuts-heading">اختصارات سريعة</div>
+        <div class="shortcut-grid">
+          <div class="sc-item">
+            <span class="sc-desc" id="sc-seek">ترجيع / تقديم</span>
+            <span class="kbd-group"><kbd>←</kbd><kbd>→</kbd></span>
+          </div>
+          <div class="sc-item">
+            <span class="sc-desc" id="sc-seek-big">ترجيع / تقديم سريع</span>
+            <span class="kbd-group"><kbd>J</kbd><kbd>L</kbd></span>
+          </div>
+          <div class="sc-item">
+            <span class="sc-desc" id="sc-play">تشغيل / إيقاف مؤقت</span>
+            <span class="kbd-group"><kbd>K</kbd><kbd>Space</kbd></span>
+          </div>
+          <div class="sc-item">
+            <span class="sc-desc" id="sc-mute">كتم / تشغيل الصوت</span>
+            <span class="kbd-group"><kbd>M</kbd></span>
+          </div>
+          <div class="sc-item">
+            <span class="sc-desc" id="sc-fs">ملء الشاشة</span>
+            <span class="kbd-group"><kbd>F</kbd></span>
+          </div>
+          <div class="sc-item">
+            <span class="sc-desc" id="sc-speed">تقليل / زيادة السرعة</span>
+            <span class="kbd-group"><kbd>&lt;</kbd><kbd>&gt;</kbd></span>
+          </div>
+          <div class="sc-item">
+            <span class="sc-desc" id="sc-jump">الانتقال بنسبة مئوية</span>
+            <span class="kbd-group"><kbd>0</kbd>-<kbd>9</kbd></span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <button type="button" id="resetBtn" class="reset-btn">إعادة الضبط الافتراضي</button>
+      <span id="toast" class="toast" aria-live="polite"></span>
+    </footer>
+  </div>
+
+  <script src="../shared/config.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

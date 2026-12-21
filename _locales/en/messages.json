@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "InstaControl — Instagram Video Controls",
+    "description": "Extension display name"
+  },
+  "extDescription": {
+    "message": "Adds a seek bar, rewind/fast-forward buttons, playback speed, volume, PiP, fullscreen, and keyboard shortcuts to Instagram videos.",
+    "description": "Extension description"
+  }
+}

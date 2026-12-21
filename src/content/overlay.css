@@ -1,0 +1,441 @@
+:host {
+  all: initial;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  direction: ltr;
+}
+
+.igvc-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  direction: ltr;
+  overflow: visible;
+}
+
+.igvc-bar-wrap {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-9999px, -9999px, 0);
+  transition: opacity 0.2s ease;
+  will-change: transform, opacity;
+  box-sizing: border-box;
+  z-index: 1;
+}
+
+.igvc-bar-wrap.is-visible {
+  opacity: 1;
+}
+
+.igvc-bar-wrap.is-hidden-slot {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.igvc-bar {
+  position: relative;
+  box-sizing: border-box;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px 5px;
+  border-radius: 12px;
+  background: rgba(16, 16, 20, 0.82);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+  color: #f5f5f7;
+  user-select: none;
+  -webkit-user-select: none;
+  direction: ltr;
+}
+
+.igvc-bar-wrap:not(.is-visible) .igvc-bar {
+  pointer-events: none;
+}
+
+.igvc-bar *,
+.igvc-bar *::before,
+.igvc-bar *::after {
+  box-sizing: border-box;
+}
+
+/* Scrubber */
+.igvc-progress-wrap {
+  position: relative;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+  direction: ltr;
+  outline: none;
+}
+
+.igvc-progress-track {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  transition: height 0.14s ease;
+  overflow: hidden;
+}
+
+.igvc-progress-wrap:hover .igvc-progress-track,
+.igvc-progress-wrap.is-scrubbing .igvc-progress-track,
+.igvc-progress-wrap:focus-visible .igvc-progress-track {
+  height: 6px;
+}
+
+.igvc-progress-buffered {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 0%;
+  background: rgba(255, 255, 255, 0.32);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.igvc-progress-played {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 0%;
+  background: linear-gradient(90deg, #f58529, #dd2a7b, #8134af);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.igvc-progress-thumb {
+  position: absolute;
+  top: 50%;
+  left: 0%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  transform: translate(-50%, -50%) scale(0.7);
+  opacity: 0;
+  transition: transform 0.14s ease, opacity 0.14s ease;
+  pointer-events: none;
+}
+
+.igvc-progress-wrap:hover .igvc-progress-thumb,
+.igvc-progress-wrap.is-scrubbing .igvc-progress-thumb,
+.igvc-progress-wrap:focus-visible .igvc-progress-thumb,
+.igvc-bar:hover .igvc-progress-thumb {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.igvc-hover-time {
+  position: absolute;
+  bottom: 20px;
+  left: 0;
+  transform: translateX(-50%);
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(12, 12, 16, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.igvc-hover-time.is-shown {
+  opacity: 1;
+}
+
+/* Controls row */
+.igvc-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  direction: ltr;
+  min-width: 0;
+}
+
+.igvc-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: none;
+  color: #f5f5f7;
+  padding: 0;
+  margin: 0;
+  height: 26px;
+  min-width: 26px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  flex-shrink: 0;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  transition: background-color 0.14s ease, transform 0.08s ease;
+  outline: none;
+}
+
+.igvc-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.igvc-btn:active {
+  transform: scale(0.92);
+}
+
+.igvc-btn:focus-visible,
+.igvc-progress-wrap:focus-visible,
+.igvc-volume-slider:focus-visible,
+.igvc-speed-option:focus-visible {
+  outline: 2px solid #f58529;
+  outline-offset: 1px;
+}
+
+.igvc-btn svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+.igvc-btn-skip {
+  padding: 0 5px;
+  min-width: 36px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.igvc-btn-skip svg {
+  width: 13px;
+  height: 13px;
+}
+
+.igvc-time {
+  margin-left: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.92);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  direction: ltr;
+  flex-shrink: 0;
+}
+
+.igvc-spacer {
+  flex: 1 1 auto;
+  min-width: 2px;
+}
+
+/* Volume group */
+.igvc-volume-group {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.igvc-volume-slider-wrap {
+  width: 0;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  transition: width 0.18s ease, margin 0.18s ease;
+  margin-right: 0;
+}
+
+.igvc-volume-group:hover .igvc-volume-slider-wrap,
+.igvc-volume-group:focus-within .igvc-volume-slider-wrap {
+  width: 58px;
+  margin-right: 4px;
+}
+
+.igvc-volume-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 54px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+  outline: none;
+  cursor: pointer;
+  margin: 0;
+}
+
+.igvc-volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+.igvc-volume-slider::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+/* Speed button & popover */
+.igvc-speed-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.igvc-btn-speed {
+  min-width: 34px;
+  padding: 0 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.igvc-speed-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  min-width: 72px;
+  padding: 4px;
+  border-radius: 10px;
+  background: rgba(16, 16, 20, 0.94);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 10;
+}
+
+.igvc-speed-menu.is-open {
+  display: flex;
+}
+
+.igvc-bar-wrap.menu-down .igvc-speed-menu {
+  bottom: auto;
+  top: calc(100% + 10px);
+}
+
+.igvc-speed-option {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: rgba(255, 255, 255, 0.9);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 5px 10px;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.igvc-speed-option:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.igvc-speed-option.is-active {
+  background: linear-gradient(90deg, rgba(245, 133, 41, 0.35), rgba(221, 42, 123, 0.35));
+  color: #ffffff;
+}
+
+/* Responsive compact & mini modes */
+.igvc-bar-wrap.is-compact .igvc-skip-label,
+.igvc-bar-wrap.is-compact .igvc-btn-pip,
+.igvc-bar-wrap.is-compact .igvc-volume-slider-wrap {
+  display: none;
+}
+
+.igvc-bar-wrap.is-compact .igvc-btn-skip {
+  min-width: 24px;
+  padding: 0 2px;
+}
+
+.igvc-bar-wrap.is-compact .igvc-time {
+  font-size: 10px;
+  margin-left: 2px;
+}
+
+.igvc-bar-wrap.is-mini .igvc-time,
+.igvc-bar-wrap.is-mini .igvc-btn-pip,
+.igvc-bar-wrap.is-mini .igvc-btn-skip,
+.igvc-bar-wrap.is-mini .igvc-volume-slider-wrap {
+  display: none;
+}
+
+.igvc-bar-wrap.is-mini .igvc-bar {
+  padding: 5px 6px 4px;
+}
+
+/* Hidden PiP button when unsupported */
+.igvc-btn.is-hidden {
+  display: none;
+}
+
+/* Centered OSD indicator */
+.igvc-osd {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(16, 16, 20, 0.86);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  direction: ltr;
+  opacity: 0;
+  transform: translate3d(-9999px, -9999px, 0) translate(-50%, -50%) scale(0.92);
+  transition: opacity 0.16s ease;
+  z-index: 2;
+}
+
+.igvc-osd.is-shown {
+  opacity: 1;
+}
