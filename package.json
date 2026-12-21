@@ -1,6 +1,6 @@
 {
   "name": "instacontrol-instagram-video-controls",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Cross-browser extension and userscript that adds a seek bar, rewind/fast-forward, speed, volume, PiP, fullscreen, and keyboard controls to Instagram videos.",
   "type": "module",

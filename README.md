@@ -36,13 +36,13 @@ Instagram's web player hides native video controls, making it impossible to scru
 - **Interactive Seek Bar** — Smooth pointer-drag scrubbing with hover time preview, buffered progress indicator, and temporary pause while dragging to prevent MSE audio stutter.
 - **Rewind & Fast-Forward** — One-click skip buttons with configurable intervals (`3s`, `5s`, `10s`, or `15s`). Forward seeks safely clamp just before the end (`duration - 0.1s`) so Reels and Stories do not accidentally auto-advance.
 - **Playback Speed Control** — Quick popover menu with presets from `0.25x` to `2x`, plus keyboard stepping.
-- **Volume Control & Persistence** — Mute toggle with hover-expanding volume slider and optional saved volume memory across videos and sessions.
+- **Volume Control & Cross-Reel Audio Persistence** — Mute toggle with hover-expanding volume slider. Once you unmute a Reel or video, subsequent Reels and videos automatically stay unmuted at the same volume level (while still respecting explicit mute actions and never unmuting hidden preloaded videos).
 - **Picture-in-Picture & Fullscreen** — Native PiP toggle where supported, and fullscreen handoff that hides the custom bar and temporarily enables native browser controls until you exit fullscreen.
 - **Context-Aware Layout** —
   - Automatically lifts the control bar on `/stories/*` routes to stay clear of the reply input.
   - Detects and hides background bars when a modal dialog (`[role="dialog"]`) is open or when a video is clipped off-slide in a carousel.
   - Responsive compact and mini layouts for narrow DM and Explore videos.
-- **Auto-Hide & On-Screen Indicators** — Smooth fade-out after inactivity while playing (optional always-on mode) and crisp centered feedback pills for seeks, speed changes, play/pause, and volume.
+- **Hover-to-Reveal & On-Screen Indicators** — Control bar appears when hovering over a video or Reel and hides cleanly when the pointer leaves (optional always-on mode, plus brief reveal on touch tap or keyboard shortcuts) with crisp centered feedback pills for seeks, speed changes, play/pause, and volume.
 - **Optional Auto-Loop Disable** — Stop videos from restarting automatically when they end.
 - **Bilingual Settings Popup** — Full **English (LTR)** and **Arabic (RTL)** interface with an instant language switcher, live sync across tabs, and one-click reset.
 - **Zero Dependencies** — Pure vanilla JavaScript, CSS, and HTML with zero runtime packages and a single `storage` permission.

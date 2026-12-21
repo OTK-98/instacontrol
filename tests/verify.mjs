@@ -733,6 +733,118 @@ async function run() {
     assert.equal(api.getControllers().size, 0, 'Disconnected video controller cleaned up');
   });
 
+  await test('Hover-only control bar shows on hover and hides on leave/blur unless alwaysShow', async () => {
+    const { ctx, doc, MockVideo } = createMockEnvironment('/reel/xyz/');
+    await flushMicrotasks();
+
+    const video = new MockVideo();
+    video._rect = { left: 100, top: 100, right: 500, bottom: 600, width: 400, height: 500 };
+    doc.body.appendChild(video);
+
+    const api = ctx.__IGVC_API__;
+    api.scanVideos();
+
+    const sr = api.getShadowRoot();
+    const wrapEl = sr.querySelector('.igvc-bar-wrap');
+    const barEl = sr.querySelector('.igvc-bar');
+
+    // Starts hidden when pointer is outside (even when video is paused)
+    assert.equal(wrapEl.classList.contains('is-visible'), false, 'Hidden by default when pointer outside');
+
+    // Hovering inside video shows the bar
+    doc.dispatchEvent({ type: 'pointermove', clientX: 250, clientY: 300 });
+    assert.equal(wrapEl.classList.contains('is-visible'), true, 'Shown when pointer hovers video');
+
+    // Moving outside hides the bar
+    doc.dispatchEvent({ type: 'pointermove', clientX: 900, clientY: 300 });
+    assert.equal(wrapEl.classList.contains('is-visible'), false, 'Hidden when pointer leaves video');
+
+    // Hovering the bar itself keeps it visible
+    barEl.dispatchEvent({ type: 'pointerenter' });
+    assert.equal(wrapEl.classList.contains('is-visible'), true, 'Shown when pointer enters bar');
+    barEl.dispatchEvent({ type: 'pointerleave' });
+    assert.equal(wrapEl.classList.contains('is-visible'), false, 'Hidden when pointer leaves bar');
+
+    // Window blur clears hover and hides bar
+    doc.dispatchEvent({ type: 'pointermove', clientX: 250, clientY: 300 });
+    assert.equal(wrapEl.classList.contains('is-visible'), true, 'Visible before blur');
+    ctx.dispatchEvent({ type: 'blur' });
+    assert.equal(wrapEl.classList.contains('is-visible'), false, 'Hidden on window blur');
+
+    // alwaysShow overrides hover requirement
+    api.applySettingsUpdate({ enabled: true, alwaysShow: true });
+    assert.equal(wrapEl.classList.contains('is-visible'), true, 'Visible when alwaysShow is enabled');
+  });
+
+  await test('Cross-Reel unmute & volume persist while ignoring off-screen videos and respecting user mute', async () => {
+    const { ctx, doc, MockVideo } = createMockEnvironment('/reels/1/');
+    await flushMicrotasks();
+
+    const api = ctx.__IGVC_API__;
+    const reel1 = new MockVideo();
+    reel1.muted = true;
+    reel1.volume = 1;
+    reel1.currentSrc = 'https://cdn.example/reel1.mp4';
+    reel1._rect = { left: 200, top: 60, right: 600, bottom: 680, width: 400, height: 620 };
+    doc.body.appendChild(reel1);
+    api.scanVideos();
+
+    // User sets volume to 0.45 and unmutes via Reel 1's slider
+    const slider1 = api.getShadowRoot().querySelector('.igvc-volume-slider');
+    slider1.value = '0.45';
+    slider1.dispatchEvent({ type: 'input' });
+    assert.equal(reel1.muted, false, 'Reel 1 unmuted');
+    assert.equal(reel1.volume, 0.45, 'Reel 1 volume set to 0.45');
+    assert.equal(api.getAudioSession().desiredMuted, false, 'Session remembers unmuted state');
+    assert.equal(api.getAudioSession().desiredVolume, 0.45, 'Session remembers volume 0.45');
+
+    // Reel 2 mounts muted at volume 1 and starts playing while visible -> auto-unmutes at 0.45
+    const reel2 = new MockVideo();
+    reel2.muted = true;
+    reel2.volume = 1;
+    reel2.currentSrc = 'https://cdn.example/reel2.mp4';
+    reel2._rect = { left: 200, top: 60, right: 600, bottom: 680, width: 400, height: 620 };
+    doc.body.appendChild(reel2);
+    api.scanVideos();
+    await reel2.play();
+    assert.equal(reel2.muted, false, 'Reel 2 automatically stays unmuted');
+    assert.equal(reel2.volume, 0.45, 'Reel 2 inherits volume 0.45');
+
+    // Instagram programmatically re-mutes Reel 2 with no recent user click -> re-enforced unmuted
+    reel2.muted = true;
+    reel2.dispatchEvent({ type: 'volumechange' });
+    assert.equal(reel2.muted, false, 'Programmatic re-mute by Instagram is overridden');
+    assert.equal(reel2.volume, 0.45, 'Volume remains 0.45 after override');
+
+    // Off-screen preloaded Reel MUST NOT be unmuted
+    const offscreen = new MockVideo();
+    offscreen.muted = true;
+    offscreen.volume = 1;
+    offscreen.currentSrc = 'https://cdn.example/reel-preload.mp4';
+    offscreen._rect = { left: 200, top: 1800, right: 600, bottom: 2420, width: 400, height: 620 };
+    doc.body.appendChild(offscreen);
+    api.scanVideos();
+    await offscreen.play();
+    assert.equal(offscreen.muted, true, 'Off-screen preloaded Reel stays muted');
+
+    // User explicitly clicks our Mute button on Reel 2 -> Reel 3 stays muted
+    const muteBtns = api.getShadowRoot().querySelectorAll('.igvc-btn-mute');
+    const reel2MuteBtn = muteBtns[1];
+    reel2MuteBtn.dispatchEvent({ type: 'click' });
+    assert.equal(reel2.muted, true, 'Reel 2 muted by explicit user click');
+    assert.equal(api.getAudioSession().desiredMuted, true, 'Session records explicit user mute');
+
+    const reel3 = new MockVideo();
+    reel3.muted = true;
+    reel3.volume = 1;
+    reel3.currentSrc = 'https://cdn.example/reel3.mp4';
+    reel3._rect = { left: 200, top: 60, right: 600, bottom: 680, width: 400, height: 620 };
+    doc.body.appendChild(reel3);
+    api.scanVideos();
+    await reel3.play();
+    assert.equal(reel3.muted, true, 'Reel 3 stays muted after explicit user mute');
+  });
+
   console.log(`\nAll ${passed} verification checks passed.\n`);
 }
 
