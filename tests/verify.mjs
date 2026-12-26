@@ -224,6 +224,9 @@ function createMockEnvironment(initialUrlPath = '/', initialSettings = {}) {
     setPointerCapture() {}
     releasePointerCapture() {}
     matches(selector) {
+      if (selector.includes(',')) {
+        return selector.split(',').some((part) => this.matches(part.trim()));
+      }
       const parts = selector.split(/(?=[.#\[])/);
       for (const p of parts) {
         if (!p) continue;
@@ -843,6 +846,63 @@ async function run() {
     api.scanVideos();
     await reel3.play();
     assert.equal(reel3.muted, true, 'Reel 3 stays muted after explicit user mute');
+  });
+
+  await test('Smart right clearance protects Instagram native mute button and respects native mute clicks', async () => {
+    const { ctx, doc, MockElement, MockVideo } = createMockEnvironment('/reels/abc/');
+    await flushMicrotasks();
+    const api = ctx.__IGVC_API__;
+
+    const wideRect = { left: 200, top: 40, right: 720, bottom: 700, width: 520, height: 660, visibleRatio: 1 };
+    const reelsGeom = api.computeBarGeometry(wideRect, { position: 'auto' }, '/reels/abc/');
+    assert.ok(reelsGeom.rightInset >= 52, 'Reels route reserves right clearance by default');
+    assert.ok(reelsGeom.x + reelsGeom.width <= wideRect.right - 52, 'Bar ends cleanly left of native mute button');
+
+    const feedGeom = api.computeBarGeometry(wideRect, { position: 'auto' }, '/');
+    assert.ok(feedGeom.rightInset >= 52, 'Feed route reserves right clearance by default');
+
+    const storiesGeom = api.computeBarGeometry(wideRect, { position: 'auto' }, '/stories/user/123/');
+    assert.equal(storiesGeom.rightInset, 8, 'Stories route keeps full width (bar lifted above reply box)');
+
+    const topGeom = api.computeBarGeometry(wideRect, { position: 'top' }, '/reels/abc/');
+    assert.equal(topGeom.rightInset, 8, 'Top position keeps full width');
+
+    const dmGeom = api.computeBarGeometry(wideRect, { position: 'auto' }, '/direct/t/123/');
+    assert.equal(dmGeom.rightInset, 8, 'Direct messages route keeps full width');
+
+    const narrowRect = { left: 100, top: 100, right: 300, bottom: 400, width: 200, height: 300, visibleRatio: 1 };
+    const narrowGeom = api.computeBarGeometry(narrowRect, { position: 'auto' }, '/reels/abc/');
+    assert.equal(narrowGeom.rightInset, 8, 'Narrow video keeps full usable width');
+
+    // DOM detection of an actual bottom-right native mute button
+    const wrapper = new MockElement('div');
+    wrapper._rect = { left: 200, top: 40, right: 720, bottom: 700, width: 520, height: 660 };
+    const video = new MockVideo();
+    video._rect = { left: 200, top: 40, right: 720, bottom: 700, width: 520, height: 660 };
+    video.muted = false;
+    video.paused = false;
+    const nativeBtn = new MockElement('button');
+    nativeBtn._rect = { left: 666, top: 650, right: 702, bottom: 686, width: 36, height: 36 };
+    wrapper.appendChild(video);
+    wrapper.appendChild(nativeBtn);
+    doc.body.appendChild(wrapper);
+
+    const detected = api.detectNativeMuteRightInset(video, wideRect);
+    assert.equal(detected, 64, 'Detects exact button left edge + 10px padding (720 - 666 + 10 = 64)');
+
+    api.scanVideos();
+    const ctrl = api.getControllers().get(video);
+    assert.equal(ctrl.lastGeometry.rightInset, 64, 'Controller applies detected native mute rightInset');
+    assert.equal(ctrl.lastGeometry.width, 520 - 8 - 64, 'Bar width matches left + detected right clearance');
+
+    // Clicking the native bottom-right mute button immediately overrides auto-unmute even right after mount
+    api.getAudioSession().userInteracted = true;
+    api.getAudioSession().desiredMuted = false;
+    doc.dispatchEvent({ type: 'pointerdown', target: nativeBtn });
+    video.muted = true;
+    video.dispatchEvent({ type: 'volumechange' });
+    assert.equal(video.muted, true, 'Native mute button click keeps video muted');
+    assert.equal(api.getAudioSession().desiredMuted, true, 'Audio session records native mute click immediately');
   });
 
   console.log(`\nAll ${passed} verification checks passed.\n`);

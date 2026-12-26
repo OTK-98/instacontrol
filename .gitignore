@@ -1,5 +1,6 @@
 # Build output
 dist/
+promo/
 
 # Dependencies
 node_modules/

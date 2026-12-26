@@ -24,6 +24,8 @@
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const BAR_HEIGHT_ESTIMATE = 58;
+  const DEFAULT_NATIVE_MUTE_CLEARANCE = 58;
+  const NATIVE_MUTE_MIN_VIDEO_WIDTH = 260;
   const OCCLUSION_THROTTLE_MS = 120;
   const SCRUB_SEEK_THROTTLE_MS = 75;
   const VOLUME_SAVE_DEBOUNCE_MS = 250;
@@ -37,7 +39,8 @@
     desiredMuted: null, // null = not set yet; false = keep unmuted; true = user muted
     desiredVolume: 1,
     hasSessionVolume: false,
-    lastUserClickAt: 0
+    lastUserClickAt: 0,
+    lastClickWasNativeMute: false
   };
   let shadowHost = null;
   let shadowRoot = null;
@@ -311,37 +314,132 @@
     return false;
   }
 
-  function computeBarGeometry(clippedRect, currentSettings, pathname) {
+  function detectNativeMuteRightInset(video, clippedRect) {
+    if (!video || !clippedRect || clippedRect.width < NATIVE_MUTE_MIN_VIDEO_WIDTH) {
+      return 0;
+    }
+    let container = video.parentElement;
+    let matchedContainer = null;
+    let depth = 0;
+    while (container && depth < 6 && container !== document.body && container !== document.documentElement) {
+      if (typeof container.getBoundingClientRect === 'function') {
+        const cr = container.getBoundingClientRect();
+        if (cr && cr.width > 0 && cr.width <= clippedRect.width + 80) {
+          matchedContainer = container;
+        } else if (cr && cr.width > clippedRect.width + 80) {
+          break;
+        }
+      }
+      container = container.parentElement;
+      depth++;
+    }
+    if (!matchedContainer || typeof matchedContainer.querySelectorAll !== 'function') {
+      return 0;
+    }
+    const buttons = matchedContainer.querySelectorAll('button, [role="button"]');
+    let bestInset = 0;
+    for (let i = 0; i < buttons.length; i++) {
+      const btn = buttons[i];
+      if (!btn || btn === shadowHost || isElementInside(btn, shadowHost)) continue;
+      if (typeof btn.getBoundingClientRect !== 'function') continue;
+      const cs = safeComputedStyle(btn);
+      if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0')) {
+        continue;
+      }
+      const r = btn.getBoundingClientRect();
+      if (!r || r.width < 18 || r.width > 64 || r.height < 18 || r.height > 64) {
+        continue;
+      }
+      const inBottomRight = (
+        r.right >= clippedRect.right - 36 &&
+        r.right <= clippedRect.right + 6 &&
+        r.bottom >= clippedRect.bottom - 68 &&
+        r.bottom <= clippedRect.bottom + 6 &&
+        r.left > clippedRect.left + clippedRect.width * 0.65
+      );
+      if (inBottomRight) {
+        const needed = clamp(Math.ceil(clippedRect.right - r.left + 10), 52, 78);
+        if (needed > bestInset) {
+          bestInset = needed;
+        }
+      }
+    }
+    return bestInset;
+  }
+
+  function isBottomRightButtonTarget(target) {
+    let cur = target;
+    let depth = 0;
+    while (cur && depth < 4 && cur !== document.body && cur !== document.documentElement) {
+      const tag = String(cur.tagName || '').toUpperCase();
+      const role = typeof cur.getAttribute === 'function' ? cur.getAttribute('role') : null;
+      if ((tag === 'BUTTON' || role === 'button') && typeof cur.getBoundingClientRect === 'function') {
+        const r = cur.getBoundingClientRect();
+        if (r && r.width > 0 && r.height > 0) {
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          let matched = false;
+          controllers.forEach((ctrl) => {
+            if (matched || !ctrl.lastClipped || ctrl.occluded) return;
+            const c = ctrl.lastClipped;
+            if (cx >= c.right - 72 && cx <= c.right + 8 && cy >= c.bottom - 72 && cy <= c.bottom + 8) {
+              matched = true;
+            }
+          });
+          if (matched) return true;
+        }
+      }
+      cur = cur.parentElement;
+      depth++;
+    }
+    return false;
+  }
+
+  function computeBarGeometry(clippedRect, currentSettings, pathname, detectedRightInset) {
     if (!clippedRect || clippedRect.width < 150 || clippedRect.height < 100 || clippedRect.visibleRatio < 0.4) {
-      return { visible: false, x: -9999, y: -9999, width: 0, menuDown: false, osdX: -9999, osdY: -9999, compact: false, mini: false };
+      return { visible: false, x: -9999, y: -9999, width: 0, menuDown: false, osdX: -9999, osdY: -9999, compact: false, mini: false, rightInset: 0 };
     }
 
     const s = currentSettings || settings;
     const path = typeof pathname === 'string' ? pathname : ((root.location && root.location.pathname) || '');
-    const inset = 8;
-    const width = Math.max(0, Math.round(clippedRect.width - inset * 2));
-    if (width < 120) {
-      return { visible: false, x: -9999, y: -9999, width: 0, menuDown: false, osdX: -9999, osdY: -9999, compact: false, mini: false };
+    const leftInset = 8;
+    const isStories = path.startsWith('/stories/');
+    const isDirect = path.startsWith('/direct/');
+    const reserveNativeMute = (
+      s.position !== 'top' &&
+      !(s.position === 'auto' && isStories) &&
+      !isDirect &&
+      clippedRect.width >= NATIVE_MUTE_MIN_VIDEO_WIDTH
+    );
+    let rightInset = leftInset;
+    if (reserveNativeMute) {
+      const targetInset = Number(detectedRightInset) > 0 ? Number(detectedRightInset) : DEFAULT_NATIVE_MUTE_CLEARANCE;
+      const maxAllowed = Math.max(leftInset, Math.floor(clippedRect.width - leftInset - 150));
+      rightInset = Math.min(targetInset, maxAllowed);
     }
 
-    const x = Math.round(clippedRect.left + inset);
+    const width = Math.max(0, Math.round(clippedRect.width - leftInset - rightInset));
+    if (width < 120) {
+      return { visible: false, x: -9999, y: -9999, width: 0, menuDown: false, osdX: -9999, osdY: -9999, compact: false, mini: false, rightInset };
+    }
+
+    const x = Math.round(clippedRect.left + leftInset);
     const osdX = Math.round(clippedRect.left + clippedRect.width / 2);
     const osdY = Math.round(clippedRect.top + clippedRect.height / 2);
 
     let y;
     let menuDown = false;
     if (s.position === 'top') {
-      y = Math.round(clippedRect.top + inset);
+      y = Math.round(clippedRect.top + leftInset);
       menuDown = true;
     } else {
-      const isStories = path.startsWith('/stories/');
-      const clearance = (s.position === 'auto' && isStories) ? 64 : inset;
+      const clearance = (s.position === 'auto' && isStories) ? 64 : leftInset;
       const desiredY = clippedRect.bottom - BAR_HEIGHT_ESTIMATE - clearance;
       y = Math.round(Math.max(clippedRect.top + 6, desiredY));
     }
 
     if (y + 34 > clippedRect.bottom) {
-      return { visible: false, x: -9999, y: -9999, width: 0, menuDown: false, osdX, osdY, compact: false, mini: false };
+      return { visible: false, x: -9999, y: -9999, width: 0, menuDown: false, osdX, osdY, compact: false, mini: false, rightInset };
     }
 
     return {
@@ -353,7 +451,8 @@
       osdX,
       osdY,
       compact: width < 340,
-      mini: width < 245
+      mini: width < 245,
+      rightInset
     };
   }
 
@@ -504,6 +603,7 @@
       this.lastClipped = null;
       this.lastGeometry = null;
       this.occluded = false;
+      this.nativeRightInset = null;
       this.originalLoop = video.loop;
       this.menuOpen = false;
       this.isFullscreenOwner = false;
@@ -769,11 +869,12 @@
           scheduleSaveVolume(audioSession.desiredVolume);
         } else if (isMuted) {
           if (settings.rememberVolume && audioSession.userInteracted && audioSession.desiredMuted === false) {
-            if (!this.video.paused && this.isCurrentlyVisible() && (sinceSource < 900 || sinceClick > 450)) {
+            if (audioSession.lastClickWasNativeMute && sinceClick <= 450) {
+              audioSession.desiredMuted = true;
+            } else if (!this.video.paused && this.isCurrentlyVisible() && (sinceSource < 900 || sinceClick > 450)) {
               this.applyDesiredAudio(true);
               return;
-            }
-            if (sinceClick <= 450 && sinceSource >= 900) {
+            } else if (sinceClick <= 450 && sinceSource >= 900) {
               audioSession.desiredMuted = true;
             }
           }
@@ -1452,7 +1553,15 @@
         return;
       }
 
-      const geom = computeBarGeometry(clipped, settings, root.location && root.location.pathname);
+      if (checkOcclusion || this.nativeRightInset === null) {
+        this.nativeRightInset = detectNativeMuteRightInset(this.video, clipped);
+      }
+      const geom = computeBarGeometry(
+        clipped,
+        settings,
+        root.location && root.location.pathname,
+        this.nativeRightInset
+      );
       this.lastGeometry = geom;
       if (!geom.visible) {
         this.hideSlot();
@@ -1842,6 +1951,9 @@
       audioSession.userInteracted = true;
       if (!eventInsideBar(e)) {
         audioSession.lastUserClickAt = Date.now();
+        audioSession.lastClickWasNativeMute = isBottomRightButtonTarget(e && e.target);
+      } else {
+        audioSession.lastClickWasNativeMute = false;
       }
     };
     document.addEventListener('pointerdown', markPageClick, { capture: true, passive: true });
@@ -1904,6 +2016,7 @@
   root.__IGVC_API__ = {
     computeClippedRect,
     isVideoOccluded,
+    detectNativeMuteRightInset,
     computeBarGeometry,
     getActiveVideo,
     scanVideos,
