@@ -137,7 +137,24 @@ function createMockEnvironment(initialUrlPath = '/', initialSettings = {}) {
       this.children = [];
       this.parentNode = null;
       this.attrs = new Map();
-      this.style = { transform: '', width: '', left: '' };
+      const styleMap = new Map();
+      this.style = {
+        transform: '',
+        width: '',
+        left: '',
+        setProperty(prop, val, prio = '') {
+          styleMap.set(prop, { val: String(val), prio: String(prio || '') });
+        },
+        getPropertyValue(prop) {
+          return styleMap.has(prop) ? styleMap.get(prop).val : '';
+        },
+        getPropertyPriority(prop) {
+          return styleMap.has(prop) ? styleMap.get(prop).prio : '';
+        },
+        removeProperty(prop) {
+          styleMap.delete(prop);
+        }
+      };
       this._className = '';
       this.classList = new MockClassList(this);
       this.textContent = '';
@@ -708,6 +725,7 @@ async function run() {
     await flushMicrotasks();
 
     const video = new MockVideo();
+    video.style.setProperty('object-fit', 'cover', '');
     doc.body.appendChild(video);
     const api = ctx.__IGVC_API__;
     api.scanVideos();
@@ -717,9 +735,20 @@ async function run() {
     await video.requestFullscreen();
     assert.equal(video.controls, true, 'Native controls enabled in fullscreen');
     assert.equal(wrapEl.classList.contains('is-hidden-slot'), true, 'Custom overlay bar hidden in fullscreen');
+    assert.equal(video.style.getPropertyValue('object-fit'), 'contain', 'Overrides object-fit to contain in fullscreen');
+    assert.equal(video.style.getPropertyPriority('object-fit'), 'important', 'Uses !important priority for object-fit');
+    assert.equal(video.style.getPropertyValue('background-color'), '#000000', 'Sets black pillarbox background in fullscreen');
+    assert.equal(video.style.getPropertyValue('transform'), 'none', 'Clears transform in fullscreen');
+    assert.equal(video.style.getPropertyValue('border-radius'), '0', 'Clears border-radius in fullscreen');
+    assert.equal(api.getActiveVideo(api.getControllers(), { x: -1, y: -1 }, doc)?.video, video, 'getActiveVideo targets fullscreen video even while bar is hidden');
+
     await doc.exitFullscreen();
     assert.equal(video.controls, false, 'Native controls disabled after exiting fullscreen');
     assert.equal(wrapEl.classList.contains('is-hidden-slot'), false, 'Custom overlay bar restored after exiting fullscreen');
+    assert.equal(video.style.getPropertyValue('object-fit'), 'cover', 'Restores original inline object-fit after exiting fullscreen');
+    assert.equal(video.style.getPropertyValue('background-color'), '', 'Removes added background-color after exiting fullscreen');
+    assert.equal(video.style.getPropertyValue('transform'), '', 'Removes added transform after exiting fullscreen');
+    assert.equal(video.style.getPropertyValue('border-radius'), '', 'Removes added border-radius after exiting fullscreen');
 
     // Live disable destroys controllers and removes shadow host
     api.applySettingsUpdate({ enabled: false });

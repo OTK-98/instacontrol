@@ -463,6 +463,13 @@
 
   function getActiveVideo(controllerMap, pt, doc) {
     const list = controllerMap instanceof Map ? Array.from(controllerMap.values()) : Array.from(controllerMap || []);
+    const d = doc || document;
+    const fsEl = d && (d.fullscreenElement || d.webkitFullscreenElement || null);
+    if (fsEl) {
+      const fsCtrl = list.find((c) => c && c.video === fsEl);
+      if (fsCtrl) return fsCtrl;
+    }
+
     const candidates = list.filter((c) => c && c.lastClipped && c.lastGeometry && c.lastGeometry.visible && !c.occluded);
     if (candidates.length === 0) return null;
 
@@ -475,7 +482,6 @@
       }
     }
 
-    const d = doc || document;
     const topDialog = getTopmostDialog(d);
     const vp = getViewport();
     const vpCx = vp.width / 2;
@@ -607,6 +613,7 @@
       this.originalLoop = video.loop;
       this.menuOpen = false;
       this.isFullscreenOwner = false;
+      this._fsSavedStyles = null;
       this.isApplyingAudio = false;
       this.sourceActivatedAt = Date.now();
       this.lastSourceKey = video.currentSrc || video.src || '';
@@ -999,21 +1006,64 @@
       this.progressWrap.addEventListener('pointercancel', this._onScrubUp);
       this.progressWrap.addEventListener('pointerleave', this._onScrubHoverLeave);
 
-      // Fullscreenchange listener to toggle native controls while fullscreen
+      // Fullscreenchange listener to toggle native controls & prevent vertical zoom/crop
       this._onFullscreenChange = () => {
         const fsEl = document.fullscreenElement || document.webkitFullscreenElement || null;
         if (fsEl === this.video) {
           this.isFullscreenOwner = true;
           this.video.controls = true;
+          this.applyFullscreenVideoStyles();
         } else if (this.isFullscreenOwner) {
           this.isFullscreenOwner = false;
           this.video.controls = false;
+          this.restoreFullscreenVideoStyles();
         }
         this.syncFullscreenIcon();
         this.updateLayout(false);
       };
       document.addEventListener('fullscreenchange', this._onFullscreenChange);
       document.addEventListener('webkitfullscreenchange', this._onFullscreenChange);
+    }
+
+    applyFullscreenVideoStyles() {
+      if (this._fsSavedStyles) return;
+      const st = this.video && this.video.style;
+      if (!st || typeof st.setProperty !== 'function') return;
+      const props = [
+        ['object-fit', 'contain'],
+        ['background-color', '#000000'],
+        ['width', '100%'],
+        ['height', '100%'],
+        ['max-width', '100%'],
+        ['max-height', '100%'],
+        ['transform', 'none'],
+        ['border-radius', '0']
+      ];
+      const saved = [];
+      for (let i = 0; i < props.length; i++) {
+        const [prop, val] = props[i];
+        const prevVal = typeof st.getPropertyValue === 'function' ? st.getPropertyValue(prop) : '';
+        const prevPrio = typeof st.getPropertyPriority === 'function' ? st.getPropertyPriority(prop) : '';
+        saved.push([prop, prevVal, prevPrio]);
+        st.setProperty(prop, val, 'important');
+      }
+      this._fsSavedStyles = saved;
+    }
+
+    restoreFullscreenVideoStyles() {
+      if (!this._fsSavedStyles) return;
+      const st = this.video && this.video.style;
+      const saved = this._fsSavedStyles;
+      this._fsSavedStyles = null;
+      if (!st) return;
+      for (let i = 0; i < saved.length; i++) {
+        const [prop, prevVal, prevPrio] = saved[i];
+        if (prevVal) {
+          if (typeof st.setProperty === 'function') st.setProperty(prop, prevVal, prevPrio || '');
+        } else if (typeof st.removeProperty === 'function') {
+          st.removeProperty(prop);
+        }
+      }
     }
 
     updateLabels() {
@@ -1620,6 +1670,7 @@
 
       if (this.isFullscreenOwner) {
         v.controls = false;
+        this.restoreFullscreenVideoStyles();
         this.isFullscreenOwner = false;
       }
 
